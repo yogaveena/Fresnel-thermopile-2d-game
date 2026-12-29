@@ -5,8 +5,10 @@ class EnergySystem {
     this.rays = [];
     this.sparks = [];
     this.tokens = [];
+    this.embers = [];
     this.rayTimer = 0;
     this.tokenTimer = 0;
+    this.emberTimer = 0;
 
     this.heatZones = [
       { x: 258, y: 165, radius: 95, strength: 0.95, type: "hot", label: "Beacon Heat" },
@@ -63,8 +65,10 @@ class EnergySystem {
     this.rays = [];
     this.sparks = [];
     this.tokens = [];
+    this.embers = [];
     this.rayTimer = 0;
     this.tokenTimer = 0;
+    this.emberTimer = 0;
   }
 
   spawnToken(x, y) {
@@ -75,6 +79,19 @@ class EnergySystem {
       radius: 9,
       value: 10,
       life: 10,
+    });
+  }
+
+  spawnEmber(platforms) {
+    if (!platforms || platforms.length === 0) return;
+    const p = platforms[Math.floor(Math.random() * platforms.length)];
+    const x = p.x + 24 + Math.random() * Math.max(20, p.w - 48);
+    this.embers.push({
+      x,
+      y: p.y - 8,
+      heat: 1.0,
+      radius: 10,
+      particleTimer: 0,
     });
   }
 
@@ -144,6 +161,26 @@ class EnergySystem {
         this.tokens.splice(i, 1);
       }
     }
+
+    for (let i = this.embers.length - 1; i >= 0; i--) {
+      const e = this.embers[i];
+      e.heat = Math.max(0, e.heat - dt * 0.11);
+      e.particleTimer += dt;
+      if (e.heat > 0.15 && e.particleTimer >= 0.18) {
+        e.particleTimer = 0;
+        this.sparks.push({
+          x: e.x + (Math.random() - 0.5) * 10,
+          y: e.y - 4,
+          vx: (Math.random() - 0.5) * 18,
+          vy: -35 - Math.random() * 25,
+          life: 0.45,
+          maxLife: 0.45,
+        });
+      }
+      if (e.heat <= 0.02) {
+        this.embers.splice(i, 1);
+      }
+    }
   }
 
   draw(ctx) {
@@ -181,6 +218,27 @@ class EnergySystem {
       ctx.arc(t.x, t.y, t.radius * 0.65, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+    }
+
+    for (const e of this.embers) {
+      const glow = ctx.createRadialGradient(e.x, e.y, 2, e.x, e.y, e.radius * 2.4);
+      glow.addColorStop(0, `rgba(255, 94, 26, ${0.85 * e.heat})`);
+      glow.addColorStop(1, "rgba(255, 94, 26, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = `rgb(${Math.round(80 + 175 * e.heat)}, ${Math.round(70 + 100 * e.heat)}, 40)`;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      const tempC = Math.round(25 + e.heat * 95);
+      ctx.fillStyle = e.heat > 0.25 ? "#ffd166" : "#93a4cf";
+      ctx.font = "bold 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`${tempC}°C`, e.x, e.y - 14);
     }
   }
 }

@@ -90,8 +90,16 @@
     }
 
     const harvested = Collision.collectTokens(energy, character);
-    state.energyCollected += harvested;
-    state.score += scoreDelta + harvested * 2 + Math.round(gradientPower * dt * 2);
+    const emberEnergy = Collision.collectEmbers(energy, character);
+
+    energy.emberTimer += dt;
+    if (energy.emberTimer >= 3.2) {
+      energy.emberTimer = 0;
+      energy.spawnEmber(environment.platforms);
+    }
+
+    state.energyCollected += harvested + emberEnergy;
+    state.score += scoreDelta + (harvested + emberEnergy) * 2 + Math.round(gradientPower * dt * 2);
     state.powerMw = state.powerMw * 0.9 + (framePower + gradientPower) * 12 * 0.1;
     state.tempC = thermopile.hotTemp;
 

@@ -59,4 +59,19 @@ class Collision {
     }
     return collected;
   }
+
+  static collectEmbers(energySystem, character) {
+    let collected = 0;
+    for (let i = energySystem.embers.length - 1; i >= 0; i--) {
+      const e = energySystem.embers[i];
+      if (e.heat <= 0.15) continue;
+      const dist = Math.hypot(character.x - e.x, character.y - e.y);
+      if (dist <= e.radius + character.width * 0.6) {
+        collected += Math.round(e.heat * 15);
+        energySystem.spawnSparks(e.x, e.y, 10);
+        energySystem.embers.splice(i, 1);
+      }
+    }
+    return collected;
+  }
 }
