@@ -1,0 +1,147 @@
+class LighthouseEnvironment {
+  constructor(width, height) {
+    this.width = width;
+    this.height = height;
+
+    this.platforms = [
+      { x: 90, y: 420, w: 180, h: 14 },
+      { x: 320, y: 345, w: 220, h: 14 },
+      { x: 590, y: 270, w: 210, h: 14 },
+      { x: 140, y: 210, w: 190, h: 14 },
+    ];
+
+    this.ledges = [
+      { x: 40, y: 486, w: 880, h: 18 },
+      { x: 740, y: 410, w: 140, h: 12 },
+    ];
+
+    this.doors = [
+      { x: 115, y: 432, w: 36, h: 54, label: "A" },
+      { x: 785, y: 356, w: 36, h: 54, label: "B" },
+    ];
+  }
+
+  draw(ctx, timeSec) {
+    const W = this.width;
+    const H = this.height;
+
+    // 1. Ocean view backdrop (visible through coastal side & arched windows)
+    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.72);
+    sky.addColorStop(0, "#0b1938");
+    sky.addColorStop(0.55, "#193c6e");
+    sky.addColorStop(1, "#e79b5a");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle oracle-style sun/moon halo
+    const halo = ctx.createRadialGradient(W * 0.76, H * 0.32, 12, W * 0.76, H * 0.32, 140);
+    halo.addColorStop(0, "rgba(255, 224, 130, 0.55)");
+    halo.addColorStop(1, "rgba(255, 224, 130, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(W * 0.76, H * 0.32, 140, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Animated ocean waves
+    const waves = [
+      { y: H * 0.64, amp: 6, freq: 0.015, speed: 1.0, color: "rgba(18, 66, 114, 0.85)" },
+      { y: H * 0.71, amp: 8, freq: 0.02, speed: 1.5, color: "rgba(12, 48, 88, 0.92)" },
+    ];
+    for (const w of waves) {
+      ctx.fillStyle = w.color;
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 16) {
+        ctx.lineTo(x, w.y + Math.sin(x * w.freq + timeSec * w.speed) * w.amp);
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 2. Lighthouse interior stone walls (left & right framing)
+    ctx.fillStyle = "#162038";
+    ctx.fillRect(0, 0, 52, H);
+    ctx.fillRect(W - 52, 0, 52, H);
+
+    // Stone block trim
+    ctx.strokeStyle = "rgba(142, 202, 230, 0.14)";
+    ctx.lineWidth = 1;
+    for (let y = 0; y < H; y += 32) {
+      ctx.strokeRect(4, y, 44, 30);
+      ctx.strokeRect(W - 48, y, 44, 30);
+    }
+
+    // 3. Arched interior windows framing the ocean view
+    const windows = [
+      { x: 210, y: 120, w: 96, h: 130 },
+      { x: 460, y: 105, w: 110, h: 145 },
+    ];
+    for (const win of windows) {
+      ctx.save();
+      ctx.strokeStyle = "#d4a373";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(win.x, win.y + win.h);
+      ctx.lineTo(win.x, win.y + win.w * 0.5);
+      ctx.arc(win.x + win.w * 0.5, win.y + win.w * 0.5, win.w * 0.5, Math.PI, 0);
+      ctx.lineTo(win.x + win.w, win.y + win.h);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 4. Decorative glass lenses mounted in brass frames
+    const lenses = [
+      { x: 258, y: 165, r: 24 },
+      { x: 515, y: 155, r: 28 },
+    ];
+    for (const l of lenses) {
+      const glass = ctx.createRadialGradient(l.x - 6, l.y - 6, 3, l.x, l.y, l.r);
+      glass.addColorStop(0, "rgba(180, 248, 255, 0.65)");
+      glass.addColorStop(1, "rgba(72, 202, 228, 0.15)");
+      ctx.fillStyle = glass;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#ffb703";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    // 5. Platforms & ledges
+    for (const p of this.platforms) {
+      ctx.fillStyle = "#2b3a67";
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = "#d4a373";
+      ctx.fillRect(p.x, p.y, p.w, 4);
+      ctx.strokeStyle = "#0b1020";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
+    }
+
+    for (const l of this.ledges) {
+      ctx.fillStyle = "#1f2a48";
+      ctx.fillRect(l.x, l.y, l.w, l.h);
+      ctx.fillStyle = "#8ecae6";
+      ctx.fillRect(l.x, l.y, l.w, 3);
+    }
+
+    // 6. Auxiliary doors
+    for (const d of this.doors) {
+      ctx.fillStyle = "#5c3a21";
+      ctx.beginPath();
+      ctx.roundRect(d.x, d.y, d.w, d.h, [14, 14, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = "#ffb703";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Brass handle
+      ctx.fillStyle = "#ffd166";
+      ctx.beginPath();
+      ctx.arc(d.x + d.w - 8, d.y + d.h * 0.55, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}

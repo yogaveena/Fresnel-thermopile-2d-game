@@ -21,6 +21,7 @@
   const H = canvas.height;
   const keys = new Set();
 
+  const environment = new LighthouseEnvironment(W, H);
   const player = new Player(W, H);
   const thermopile = new Thermopile(W, H);
   const energy = new EnergySystem(W, H);
@@ -84,26 +85,7 @@
   }
 
   function draw() {
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-    bgGrad.addColorStop(0, "#0b1530");
-    bgGrad.addColorStop(1, "#070b17");
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x < W; x += 48) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, H);
-      ctx.stroke();
-    }
-    for (let y = 0; y < H; y += 48) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(W, y);
-      ctx.stroke();
-    }
+    environment.draw(ctx, state.lastTime / 1000);
 
     enemies.draw(ctx);
     energy.draw(ctx);
