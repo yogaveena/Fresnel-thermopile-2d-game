@@ -75,11 +75,50 @@ class EnergySystem {
     this.tokens.push({
       x,
       y: y - 16,
+      vx: 0,
       vy: -28,
       radius: 9,
       value: 10,
-      life: 10,
+      life: 14,
     });
+  }
+
+  updateTokensOnPlatforms(dt, environment, windForce = 0) {
+    const surfaces = [...environment.platforms, ...environment.ledges];
+    for (let i = this.tokens.length - 1; i >= 0; i--) {
+      const t = this.tokens[i];
+      const inSafe = environment.isTokenInSafeZone(t);
+
+      // Wind gusts push unguarded tokens across platforms/ledges
+      if (!inSafe && windForce !== 0) {
+        t.vx += windForce * 1.4 * dt;
+      }
+      t.vx *= 0.92;
+      t.vy += 420 * dt; // Gravity
+
+      t.x += t.vx * dt;
+      const prevY = t.y;
+      t.y += t.vy * dt;
+
+      // Land on platforms and ledges
+      if (t.vy >= 0) {
+        for (const s of surfaces) {
+          if (t.x >= s.x && t.x <= s.x + s.w && prevY + t.radius <= s.y + 6 && t.y + t.radius >= s.y) {
+            t.y = s.y - t.radius;
+            t.vy = 0;
+            break;
+          }
+        }
+      }
+
+      // Floor fallback
+      if (t.y + t.radius > this.canvasHeight - 36) {
+        t.y = this.canvasHeight - 36 - t.radius;
+        t.vy = 0;
+      }
+
+      t.x = Math.max(60, Math.min(this.canvasWidth - 60, t.x));
+    }
   }
 
   spawnEmber(platforms) {

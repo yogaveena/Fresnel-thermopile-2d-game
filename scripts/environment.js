@@ -25,6 +25,34 @@ class LighthouseEnvironment {
       { x: 380, y: 410, w: 500, h: 110, speed: 26, alpha: 0.12 },
       { x: 720, y: 280, w: 360, h: 80, speed: 14, alpha: 0.08 },
     ];
+
+    this.safeZones = [
+      { x: 120, y: 462, w: 72, h: 24, label: "SAFE" },
+      { x: 748, y: 386, w: 72, h: 24, label: "SAFE" },
+    ];
+  }
+
+  isTokenInSafeZone(token) {
+    return this.safeZones.some(
+      (z) => token.x >= z.x && token.x <= z.x + z.w && token.y >= z.y - 10 && token.y <= z.y + z.h
+    );
+  }
+
+  drawSafeZones(ctx) {
+    for (const z of this.safeZones) {
+      ctx.save();
+      ctx.fillStyle = "rgba(128, 237, 153, 0.14)";
+      ctx.strokeStyle = "#80ed99";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(z.x, z.y, z.w, z.h);
+      ctx.fillRect(z.x, z.y, z.w, z.h);
+      ctx.fillStyle = "#80ed99";
+      ctx.font = "bold 9px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(z.label, z.x + z.w * 0.5, z.y + 15);
+      ctx.restore();
+    }
   }
 
   drawSeaFog(ctx, timeSec) {
