@@ -70,3 +70,118 @@ class Player {
     ctx.restore();
   }
 }
+
+class Character {
+  constructor(canvasWidth, canvasHeight) {
+    this.canvasWidth = canvasWidth;
+    this.canvasHeight = canvasHeight;
+    this.width = 24;
+    this.height = 38;
+    this.reset();
+  }
+
+  reset() {
+    this.x = 180;
+    this.y = 448;
+    this.vx = 0;
+    this.vy = 0;
+    this.speed = 230;
+    this.jumpForce = -520;
+    this.gravity = 1350;
+    this.grounded = false;
+    this.facing = 1; // 1 right, -1 left
+    this.animTime = 0;
+  }
+
+  update(dt, keys, environment) {
+    let moveDir = 0;
+    if (keys.has("ArrowLeft") || keys.has("KeyA")) moveDir -= 1;
+    if (keys.has("ArrowRight") || keys.has("KeyD")) moveDir += 1;
+
+    this.vx = moveDir * this.speed;
+    if (moveDir !== 0) {
+      this.facing = moveDir;
+      this.animTime += dt * 10;
+    } else {
+      this.animTime += dt * 2.5;
+    }
+
+    if ((keys.has("ArrowUp") || keys.has("KeyW")) && this.grounded) {
+      this.vy = this.jumpForce;
+      this.grounded = false;
+    }
+
+    this.vy += this.gravity * dt;
+    this.x += this.vx * dt;
+
+    // Screen / lighthouse wall boundaries
+    const minX = 52 + this.width * 0.5;
+    const maxX = this.canvasWidth - 52 - this.width * 0.5;
+    this.x = Math.max(minX, Math.min(maxX, this.x));
+
+    const prevBottom = this.y + this.height * 0.5;
+    this.y += this.vy * dt;
+    const newBottom = this.y + this.height * 0.5;
+
+    this.grounded = false;
+    const surfaces = [...environment.platforms, ...environment.ledges];
+    if (this.vy >= 0) {
+      for (const s of surfaces) {
+        const withinX = this.x + this.width * 0.35 >= s.x && this.x - this.width * 0.35 <= s.x + s.w;
+        if (withinX && prevBottom <= s.y + 4 && newBottom >= s.y) {
+          this.y = s.y - this.height * 0.5;
+          this.vy = 0;
+          this.grounded = true;
+          break;
+        }
+      }
+    }
+
+    // Floor fallback
+    if (this.y + this.height * 0.5 > this.canvasHeight - 36) {
+      this.y = this.canvasHeight - 36 - this.height * 0.5;
+      this.vy = 0;
+      this.grounded = true;
+    }
+  }
+
+  draw(ctx) {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.scale(this.facing, 1);
+
+    const isMoving = Math.abs(this.vx) > 5;
+    const legSwing = this.grounded ? (isMoving ? Math.sin(this.animTime) * 6 : 0) : 5;
+    const bob = this.grounded ? (isMoving ? Math.abs(Math.cos(this.animTime)) * -2 : Math.sin(this.animTime) * 1) : 0;
+
+    // Legs
+    ctx.strokeStyle = "#8ecae6";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-4, 8);
+    ctx.lineTo(-4 - legSwing, 18);
+    ctx.moveTo(4, 8);
+    ctx.lineTo(4 + legSwing, 18);
+    ctx.stroke();
+
+    // Coat / torso
+    ctx.fillStyle = "#ffb703";
+    ctx.beginPath();
+    ctx.roundRect(-8, -8 + bob, 16, 18, 4);
+    ctx.fill();
+
+    // Head
+    ctx.fillStyle = "#ffe5d9";
+    ctx.beginPath();
+    ctx.arc(0, -14 + bob, 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Keeper cap
+    ctx.fillStyle = "#1d3557";
+    ctx.fillRect(-7, -21 + bob, 15, 4);
+    ctx.fillRect(-5, -24 + bob, 10, 4);
+
+    ctx.restore();
+  }
+}

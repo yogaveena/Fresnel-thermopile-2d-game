@@ -23,6 +23,7 @@
 
   const environment = new LighthouseEnvironment(W, H);
   const player = new Player(W, H);
+  const character = new Character(W, H);
   const thermopile = new Thermopile(W, H);
   const energy = new EnergySystem(W, H);
   const enemies = new EnemyManager(W, H);
@@ -53,6 +54,7 @@
 
     const lvl = currentLevel();
     player.reset();
+    character.reset();
     thermopile.reset(lvl.thermopileSpeed);
     energy.reset();
     enemies.reset();
@@ -66,6 +68,7 @@
     state.sunAngle += dt * 0.45;
 
     player.update(dt, keys);
+    character.update(dt, keys, environment);
     thermopile.update(dt);
     energy.update(dt, state.sunAngle, lvl.rayInterval);
     enemies.update(dt, lvl.enemySpawnInterval);
@@ -90,6 +93,7 @@
     enemies.draw(ctx);
     energy.draw(ctx);
     player.draw(ctx);
+    character.draw(ctx);
     thermopile.draw(ctx);
 
     if (state.paused) {
