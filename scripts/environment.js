@@ -21,7 +21,8 @@ class LighthouseEnvironment {
     ];
   }
 
-  resetDoors() {
+  resetDoors(doorCount = 2) {
+    this.activeDoorCount = doorCount;
     for (const d of this.doors) {
       d.suppliedEnergy = 0;
       d.unlocked = false;
@@ -29,9 +30,13 @@ class LighthouseEnvironment {
     }
   }
 
+  getActiveDoors() {
+    return this.doors.slice(0, this.activeDoorCount ?? this.doors.length);
+  }
+
   transferEnergyToDoor(character, availableEnergy) {
     if (availableEnergy <= 0) return 0;
-    for (const d of this.doors) {
+    for (const d of this.getActiveDoors()) {
       if (d.unlocked) continue;
       const dist = Math.hypot(character.x - (d.x + d.w * 0.5), character.y - (d.y + d.h * 0.5));
       if (dist <= 48) {
@@ -48,7 +53,7 @@ class LighthouseEnvironment {
   }
 
   updateDoors(dt) {
-    for (const d of this.doors) {
+    for (const d of this.getActiveDoors()) {
       if (d.unlocked && d.openProgress < 1) {
         d.openProgress = Math.min(1, d.openProgress + dt * 1.8);
       }
@@ -148,7 +153,7 @@ class LighthouseEnvironment {
     }
 
     // 6. Auxiliary doors with energy lock & opening animation
-    for (const d of this.doors) {
+    for (const d of this.getActiveDoors()) {
       // Dark interior doorway behind door
       ctx.fillStyle = "#060a14";
       ctx.beginPath();

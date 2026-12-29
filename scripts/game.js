@@ -56,7 +56,7 @@
     state.paused = false;
 
     const lvl = currentLevel();
-    environment.resetDoors();
+    environment.resetDoors(lvl.doorCount ?? 2);
     beaconPrisms.reset();
     player.reset();
     character.reset();
@@ -76,7 +76,9 @@
     character.update(dt, keys, environment);
     const gradientPower = thermopile.update(dt, energy);
     energy.update(dt, state.sunAngle, lvl.rayInterval);
-    enemies.update(dt, lvl.enemySpawnInterval);
+    if (lvl.enemySpawnInterval > 0) {
+      enemies.update(dt, lvl.enemySpawnInterval);
+    }
 
     const { framePower, scoreDelta } = Collision.resolve(energy, player, thermopile, enemies);
 
