@@ -4,7 +4,9 @@ class EnergySystem {
     this.canvasHeight = canvasHeight;
     this.rays = [];
     this.sparks = [];
+    this.tokens = [];
     this.rayTimer = 0;
+    this.tokenTimer = 0;
 
     this.heatZones = [
       { x: 258, y: 165, radius: 95, strength: 0.95, type: "hot", label: "Beacon Heat" },
@@ -60,7 +62,20 @@ class EnergySystem {
   reset() {
     this.rays = [];
     this.sparks = [];
+    this.tokens = [];
     this.rayTimer = 0;
+    this.tokenTimer = 0;
+  }
+
+  spawnToken(x, y) {
+    this.tokens.push({
+      x,
+      y: y - 16,
+      vy: -28,
+      radius: 9,
+      value: 10,
+      life: 10,
+    });
   }
 
   spawnRay(sunAngle) {
@@ -119,6 +134,16 @@ class EnergySystem {
         this.sparks.splice(i, 1);
       }
     }
+
+    for (let i = this.tokens.length - 1; i >= 0; i--) {
+      const t = this.tokens[i];
+      t.y += t.vy * dt;
+      t.vy *= 0.94;
+      t.life -= dt;
+      if (t.life <= 0) {
+        this.tokens.splice(i, 1);
+      }
+    }
   }
 
   draw(ctx) {
@@ -137,6 +162,25 @@ class EnergySystem {
       ctx.beginPath();
       ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    for (const t of this.tokens) {
+      const glow = ctx.createRadialGradient(t.x, t.y, 2, t.x, t.y, t.radius * 2.2);
+      glow.addColorStop(0, "rgba(255, 230, 109, 0.95)");
+      glow.addColorStop(0.5, "rgba(255, 183, 3, 0.45)");
+      glow.addColorStop(1, "rgba(255, 183, 3, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, t.radius * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffe66d";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, t.radius * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     }
   }
 }

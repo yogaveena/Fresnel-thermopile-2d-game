@@ -45,4 +45,18 @@ class Collision {
 
     return { framePower, scoreDelta };
   }
+
+  static collectTokens(energySystem, character) {
+    let collected = 0;
+    for (let i = energySystem.tokens.length - 1; i >= 0; i--) {
+      const t = energySystem.tokens[i];
+      const dist = Math.hypot(character.x - t.x, character.y - t.y);
+      if (dist <= t.radius + character.width * 0.6) {
+        collected += t.value;
+        energySystem.spawnSparks(t.x, t.y, 8);
+        energySystem.tokens.splice(i, 1);
+      }
+    }
+    return collected;
+  }
 }

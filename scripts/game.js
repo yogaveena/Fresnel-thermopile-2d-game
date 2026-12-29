@@ -35,6 +35,7 @@
     paused: false,
     score: 0,
     powerMw: 0,
+    energyCollected: 0,
     tempC: 25,
     sunAngle: 0,
     lastTime: 0,
@@ -48,6 +49,7 @@
   function resetGame() {
     state.score = 0;
     state.powerMw = 0;
+    state.energyCollected = 0;
     state.tempC = 25;
     state.sunAngle = 0;
     state.levelIndex = 0;
@@ -76,7 +78,20 @@
     enemies.update(dt, lvl.enemySpawnInterval);
 
     const { framePower, scoreDelta } = Collision.resolve(energy, player, thermopile, enemies);
-    state.score += scoreDelta + Math.round(gradientPower * dt * 2);
+
+    // Spawn glowing energy tokens from active thermopile nodes
+    if (thermopile.deltaT >= 15) {
+      energy.tokenTimer += dt;
+      if (energy.tokenTimer >= 1.4) {
+        energy.tokenTimer = 0;
+        const nodes = thermopile.getNodes();
+        energy.spawnToken(nodes.hot.x, nodes.hot.y);
+      }
+    }
+
+    const harvested = Collision.collectTokens(energy, character);
+    state.energyCollected += harvested;
+    state.score += scoreDelta + harvested * 2 + Math.round(gradientPower * dt * 2);
     state.powerMw = state.powerMw * 0.9 + (framePower + gradientPower) * 12 * 0.1;
     state.tempC = thermopile.hotTemp;
 
@@ -86,7 +101,7 @@
       thermopile.vx = Math.sign(thermopile.vx) * nextLvl.thermopileSpeed;
     }
 
-    hud.update(state.powerMw, state.score, state.tempC);
+    hud.update(state.powerMw, state.score, state.tempC, state.energyCollected);
   }
 
   function draw() {
