@@ -91,23 +91,9 @@ class LighthouseEnvironment {
       ctx.restore();
     }
 
-    // 4. Decorative glass lenses mounted in brass frames
-    const lenses = [
-      { x: 258, y: 165, r: 24 },
-      { x: 515, y: 155, r: 28 },
-    ];
-    for (const l of lenses) {
-      const glass = ctx.createRadialGradient(l.x - 6, l.y - 6, 3, l.x, l.y, l.r);
-      glass.addColorStop(0, "rgba(180, 248, 255, 0.65)");
-      glass.addColorStop(1, "rgba(72, 202, 228, 0.15)");
-      ctx.fillStyle = glass;
-      ctx.beginPath();
-      ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#ffb703";
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-    }
+    // 4. Detailed lighthouse lens assembly (Fresnel glass, beacon, metal frame, heat elements)
+    this.drawLensAssembly(ctx, 258, 165, 28, timeSec);
+    this.drawLensAssembly(ctx, 515, 155, 34, timeSec);
 
     // 5. Platforms & ledges
     for (const p of this.platforms) {
@@ -143,5 +129,71 @@ class LighthouseEnvironment {
       ctx.arc(d.x + d.w - 8, d.y + d.h * 0.55, 3, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  drawLensAssembly(ctx, x, y, r, timeSec) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Metallic support struts
+    ctx.strokeStyle = "#6c7a9c";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-r - 8, r + 14);
+    ctx.lineTo(-r * 0.6, 0);
+    ctx.moveTo(r + 8, r + 14);
+    ctx.lineTo(r * 0.6, 0);
+    ctx.stroke();
+
+    // Heat-producing elements (glowing coils at base)
+    const heatPulse = 0.65 + 0.35 * Math.sin(timeSec * 3.2);
+    ctx.fillStyle = `rgba(255, 94, 26, ${0.75 * heatPulse})`;
+    ctx.fillRect(-r * 0.55, r + 4, r * 1.1, 6);
+    ctx.strokeStyle = "#ffb703";
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(-r * 0.55, r + 4, r * 1.1, 6);
+
+    // Glowing beacon light aura
+    const beacon = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.5);
+    beacon.addColorStop(0, `rgba(255, 224, 130, ${0.55 * heatPulse})`);
+    beacon.addColorStop(1, "rgba(255, 183, 3, 0)");
+    ctx.fillStyle = beacon;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Fresnel glass body
+    const glass = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 3, 0, 0, r);
+    glass.addColorStop(0, "rgba(210, 250, 255, 0.72)");
+    glass.addColorStop(1, "rgba(56, 163, 199, 0.2)");
+    ctx.fillStyle = glass;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Concentric Fresnel glass rings
+    ctx.strokeStyle = "rgba(202, 240, 248, 0.55)";
+    ctx.lineWidth = 1.2;
+    for (let ring = r * 0.35; ring < r; ring += r * 0.28) {
+      ctx.beginPath();
+      ctx.arc(0, 0, ring, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Outer metallic brass bezel + rivets
+    ctx.strokeStyle = "#ffb703";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffd166";
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 3) {
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
   }
 }
