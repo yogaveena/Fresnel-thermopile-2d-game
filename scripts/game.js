@@ -144,7 +144,7 @@
     const emberEnergy = Collision.collectEmbers(energy, character);
 
     energy.emberTimer += dt;
-    if (energy.emberTimer >= 3.2) {
+    if (energy.emberTimer >= (lvl.emberInterval ?? 3.2)) {
       energy.emberTimer = 0;
       energy.spawnEmber(environment.platforms);
     }
