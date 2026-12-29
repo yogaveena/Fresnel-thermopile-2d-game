@@ -30,6 +30,35 @@ class BeaconPrismManager {
       { x: 695, y: 246, angle: Math.PI / 4, active: false, selected: false, radius: 18 },
       { x: 235, y: 186, angle: Math.PI / 6, active: false, selected: false, radius: 18 },
     ];
+
+    this.refractionBands = [
+      { x: 260, y: 120, w: 48, h: 340, vx: 38, deflection: 0.28 },
+      { x: 580, y: 90, w: 56, h: 360, vx: -32, deflection: -0.25 },
+    ];
+  }
+
+  updateBands(dt, canvasWidth) {
+    for (const b of this.refractionBands) {
+      b.x += b.vx * dt;
+      if (b.x < 70) {
+        b.x = 70;
+        b.vx = Math.abs(b.vx);
+      } else if (b.x + b.w > canvasWidth - 70) {
+        b.x = canvasWidth - 70 - b.w;
+        b.vx = -Math.abs(b.vx);
+      }
+    }
+  }
+
+  drawBands(ctx) {
+    for (const b of this.refractionBands) {
+      const grad = ctx.createLinearGradient(b.x, 0, b.x + b.w, 0);
+      grad.addColorStop(0, "rgba(144, 224, 239, 0)");
+      grad.addColorStop(0.5, "rgba(144, 224, 239, 0.22)");
+      grad.addColorStop(1, "rgba(144, 224, 239, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+    }
   }
 
   reset() {
@@ -55,17 +84,37 @@ class BeaconPrismManager {
     return hitAny;
   }
 
-  draw(ctx, timeSec) {
+  draw(ctx, timeSec, fogEnabled = false) {
+    if (fogEnabled) {
+      this.drawBands(ctx);
+    }
+
     for (const p of this.prisms) {
       // Glowing light ray when activated
       if (p.active) {
         const rayLen = 360;
-        const endX = p.x + Math.cos(p.angle) * rayLen;
-        const endY = p.y + Math.sin(p.angle) * rayLen;
+        let endX = p.x + Math.cos(p.angle) * rayLen;
+        let endY = p.y + Math.sin(p.angle) * rayLen;
+        let rayAlpha = 0.85;
+
+        // Apply sea fog refraction band deflection & visibility reduction
+        if (fogEnabled) {
+          for (const b of this.refractionBands) {
+            const midX = (p.x + endX) * 0.5;
+            const midY = (p.y + endY) * 0.5;
+            if (midX >= b.x && midX <= b.x + b.w && midY >= b.y && midY <= b.y + b.h) {
+              const refractedAngle = p.angle + b.deflection;
+              endX = p.x + Math.cos(refractedAngle) * rayLen;
+              endY = p.y + Math.sin(refractedAngle) * rayLen;
+              rayAlpha = 0.52;
+              break;
+            }
+          }
+        }
 
         ctx.save();
         const rayGrad = ctx.createLinearGradient(p.x, p.y, endX, endY);
-        rayGrad.addColorStop(0, "rgba(255, 230, 128, 0.85)");
+        rayGrad.addColorStop(0, `rgba(255, 230, 128, ${rayAlpha})`);
         rayGrad.addColorStop(1, "rgba(255, 183, 3, 0)");
 
         ctx.strokeStyle = rayGrad;

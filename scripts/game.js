@@ -113,6 +113,9 @@
     if (lvl.enemySpawnInterval > 0) {
       enemies.update(dt, lvl.enemySpawnInterval);
     }
+    if (lvl.fogEnabled) {
+      beaconPrisms.updateBands(dt, W);
+    }
 
     const { framePower, scoreDelta } = Collision.resolve(energy, player, thermopile, enemies);
 
@@ -169,7 +172,7 @@
     environment.draw(ctx, state.lastTime / 1000);
     environment.drawSeaFog(ctx, state.lastTime / 1000);
     energy.drawHeatZones(ctx, character);
-    beaconPrisms.draw(ctx, state.lastTime / 1000);
+    beaconPrisms.draw(ctx, state.lastTime / 1000, currentLevel().fogEnabled);
 
     enemies.draw(ctx);
     energy.draw(ctx);
