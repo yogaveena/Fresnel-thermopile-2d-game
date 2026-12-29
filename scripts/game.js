@@ -22,6 +22,7 @@
   const keys = new Set();
 
   const environment = new LighthouseEnvironment(W, H);
+  const beaconPrisms = new BeaconPrismManager();
   const player = new Player(W, H);
   const character = new Character(W, H);
   const thermopile = new Thermopile(W, H);
@@ -53,6 +54,7 @@
     state.paused = false;
 
     const lvl = currentLevel();
+    beaconPrisms.reset();
     player.reset();
     character.reset();
     thermopile.reset(lvl.thermopileSpeed);
@@ -89,6 +91,7 @@
 
   function draw() {
     environment.draw(ctx, state.lastTime / 1000);
+    beaconPrisms.draw(ctx, state.lastTime / 1000);
 
     enemies.draw(ctx);
     energy.draw(ctx);
@@ -251,6 +254,14 @@
 
   window.addEventListener("keyup", (e) => {
     keys.delete(e.code);
+  });
+
+  canvas.addEventListener("click", (e) => {
+    if (!state.running || state.paused) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (W / rect.width);
+    const my = (e.clientY - rect.top) * (H / rect.height);
+    beaconPrisms.handleClick(mx, my);
   });
 
   canvas.addEventListener("mousemove", (e) => {
