@@ -1,8 +1,21 @@
 (() => {
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
+  const menuBgCanvas = document.getElementById("menuBgCanvas");
+  const menuCtx = menuBgCanvas.getContext("2d");
   const overlay = document.getElementById("overlay");
-  const startBtn = document.getElementById("startBtn");
+
+  const mainMenuPanel = document.getElementById("mainMenuPanel");
+  const levelPanel = document.getElementById("levelPanel");
+  const instructionsPanel = document.getElementById("instructionsPanel");
+  const levelList = document.getElementById("levelList");
+
+  const playBtn = document.getElementById("playBtn");
+  const levelSelectBtn = document.getElementById("levelSelectBtn");
+  const instructionsBtn = document.getElementById("instructionsBtn");
+  const exitBtn = document.getElementById("exitBtn");
+  const levelBackBtn = document.getElementById("levelBackBtn");
+  const instructionsBackBtn = document.getElementById("instructionsBackBtn");
 
   const W = canvas.width;
   const H = canvas.height;
@@ -107,6 +120,130 @@
     }
   }
 
+  function showPanel(panel) {
+    mainMenuPanel.classList.add("hidden");
+    levelPanel.classList.add("hidden");
+    instructionsPanel.classList.add("hidden");
+    panel.classList.remove("hidden");
+  }
+
+  function startLevel(index = 0) {
+    resetGame();
+    state.levelIndex = index;
+    const lvl = currentLevel();
+    thermopile.reset(lvl.thermopileSpeed);
+    state.running = true;
+    overlay.classList.add("hidden");
+  }
+
+  function buildLevelList() {
+    levelList.innerHTML = "";
+    window.GameLevels.forEach((lvl, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "level-card";
+      btn.innerHTML = `<span><strong>Level ${lvl.id}:</strong> ${lvl.name}</span><span>Target: ${lvl.targetScore}</span>`;
+      btn.addEventListener("click", () => startLevel(idx));
+      levelList.appendChild(btn);
+    });
+  }
+
+  function drawMenuBackground(timeSec) {
+    if (overlay.classList.contains("hidden")) return;
+
+    // Twilight coastal sky
+    const sky = menuCtx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#0b1938");
+    sky.addColorStop(0.55, "#1b3b6f");
+    sky.addColorStop(1, "#f4a261");
+    menuCtx.fillStyle = sky;
+    menuCtx.fillRect(0, 0, W, H);
+
+    // Stars
+    menuCtx.fillStyle = "rgba(255, 255, 255, 0.55)";
+    for (let i = 0; i < 36; i++) {
+      const sx = ((i * 197) % W);
+      const sy = ((i * 89) % (H * 0.45));
+      menuCtx.fillRect(sx, sy, 2, 2);
+    }
+
+    // Coastal cliff & lighthouse on the right
+    menuCtx.fillStyle = "#121c33";
+    menuCtx.beginPath();
+    menuCtx.moveTo(W * 0.68, H);
+    menuCtx.lineTo(W * 0.75, H * 0.62);
+    menuCtx.lineTo(W, H * 0.66);
+    menuCtx.lineTo(W, H);
+    menuCtx.closePath();
+    menuCtx.fill();
+
+    const lx = W * 0.82;
+    const ly = H * 0.63;
+
+    // Rotating lighthouse beam
+    const beamAngle = Math.sin(timeSec * 0.7) * 0.35 - 2.65;
+    menuCtx.save();
+    menuCtx.translate(lx, ly - 118);
+    menuCtx.rotate(beamAngle);
+    const beamGrad = menuCtx.createLinearGradient(0, 0, 480, 0);
+    beamGrad.addColorStop(0, "rgba(255, 224, 130, 0.45)");
+    beamGrad.addColorStop(1, "rgba(255, 224, 130, 0)");
+    menuCtx.fillStyle = beamGrad;
+    menuCtx.beginPath();
+    menuCtx.moveTo(0, -6);
+    menuCtx.lineTo(480, -75);
+    menuCtx.lineTo(480, 75);
+    menuCtx.lineTo(0, 6);
+    menuCtx.closePath();
+    menuCtx.fill();
+    menuCtx.restore();
+
+    // Lighthouse tower
+    menuCtx.fillStyle = "#e6eefc";
+    menuCtx.beginPath();
+    menuCtx.moveTo(lx - 18, ly);
+    menuCtx.lineTo(lx - 11, ly - 110);
+    menuCtx.lineTo(lx + 11, ly - 110);
+    menuCtx.lineTo(lx + 18, ly);
+    menuCtx.closePath();
+    menuCtx.fill();
+
+    // Red stripe
+    menuCtx.fillStyle = "#e63946";
+    menuCtx.fillRect(lx - 14, ly - 68, 28, 22);
+
+    // Lantern room
+    menuCtx.fillStyle = "#ffd166";
+    menuCtx.fillRect(lx - 9, ly - 124, 18, 14);
+    menuCtx.fillStyle = "#1d3557";
+    menuCtx.beginPath();
+    menuCtx.moveTo(lx - 13, ly - 124);
+    menuCtx.lineTo(lx, ly - 136);
+    menuCtx.lineTo(lx + 13, ly - 124);
+    menuCtx.closePath();
+    menuCtx.fill();
+
+    // Animated ocean waves
+    const waveLayers = [
+      { y: H * 0.72, amp: 8, freq: 0.014, speed: 1.1, color: "rgba(20, 68, 118, 0.85)" },
+      { y: H * 0.79, amp: 10, freq: 0.018, speed: 1.6, color: "rgba(14, 52, 96, 0.9)" },
+      { y: H * 0.87, amp: 12, freq: 0.022, speed: 2.1, color: "rgba(8, 34, 68, 0.95)" },
+    ];
+
+    for (const wave of waveLayers) {
+      menuCtx.fillStyle = wave.color;
+      menuCtx.beginPath();
+      menuCtx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 16) {
+        const y = wave.y + Math.sin(x * wave.freq + timeSec * wave.speed) * wave.amp;
+        menuCtx.lineTo(x, y);
+      }
+      menuCtx.lineTo(W, H);
+      menuCtx.closePath();
+      menuCtx.fill();
+    }
+  }
+
   function loop(timestamp) {
     if (!state.lastTime) state.lastTime = timestamp;
     const dt = Math.min((timestamp - state.lastTime) / 1000, 0.05);
@@ -114,6 +251,7 @@
 
     update(dt);
     draw();
+    drawMenuBackground(timestamp / 1000);
     requestAnimationFrame(loop);
   }
 
@@ -149,10 +287,18 @@
     { passive: false }
   );
 
-  startBtn.addEventListener("click", () => {
-    resetGame();
-    state.running = true;
-    overlay.classList.add("hidden");
+  playBtn.addEventListener("click", () => startLevel(0));
+  levelSelectBtn.addEventListener("click", () => {
+    buildLevelList();
+    showPanel(levelPanel);
+  });
+  instructionsBtn.addEventListener("click", () => showPanel(instructionsPanel));
+  levelBackBtn.addEventListener("click", () => showPanel(mainMenuPanel));
+  instructionsBackBtn.addEventListener("click", () => showPanel(mainMenuPanel));
+  exitBtn.addEventListener("click", () => {
+    state.running = false;
+    window.close();
+    mainMenuPanel.querySelector(".subtitle").textContent = "Session ended. You may close this browser tab.";
   });
 
   draw();

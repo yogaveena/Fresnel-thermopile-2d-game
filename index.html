@@ -32,15 +32,35 @@
     <main class="stage-wrap">
       <canvas id="gameCanvas" width="960" height="540"></canvas>
       <div id="overlay" class="overlay">
-        <div class="panel">
+        <canvas id="menuBgCanvas" width="960" height="540"></canvas>
+
+        <div id="mainMenuPanel" class="panel menu-panel">
+          <p class="eyebrow">OPTICAL ENERGY LAB</p>
           <h2>Fresnel Thermopile</h2>
-          <p>Focus incoming solar rays through your Fresnel lens onto the thermopile sensor to generate power.</p>
+          <p class="subtitle">Focus solar rays through your Fresnel lens onto the thermopile sensor.</p>
+          <div class="menu-buttons">
+            <button id="playBtn" type="button" class="btn-primary">Play</button>
+            <button id="levelSelectBtn" type="button" class="btn-secondary">Level Selection</button>
+            <button id="instructionsBtn" type="button" class="btn-secondary">Instructions</button>
+            <button id="exitBtn" type="button" class="btn-ghost">Exit</button>
+          </div>
+        </div>
+
+        <div id="levelPanel" class="panel menu-panel hidden">
+          <h2>Select Level</h2>
+          <div id="levelList" class="level-list"></div>
+          <button id="levelBackBtn" type="button" class="btn-secondary">Back</button>
+        </div>
+
+        <div id="instructionsPanel" class="panel menu-panel hidden">
+          <h2>Instructions</h2>
           <p class="controls">
             <strong>Move Lens:</strong> Mouse or A / D / &larr; / &rarr;<br />
             <strong>Tilt Lens:</strong> W / S / &uarr; / &darr; or Scroll<br />
-            <strong>Pause:</strong> Space
+            <strong>Pause:</strong> Space<br />
+            <strong>Goal:</strong> Refract incoming solar rays onto the thermopile while avoiding cloud shadows.
           </p>
-          <button id="startBtn" type="button">Start Experiment</button>
+          <button id="instructionsBackBtn" type="button" class="btn-secondary">Back</button>
         </div>
       </div>
     </main>
