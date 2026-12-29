@@ -116,6 +116,18 @@
     if (lvl.fogEnabled) {
       beaconPrisms.updateBands(dt, W);
     }
+    if (lvl.windEnabled) {
+      enemies.updateWind(dt);
+      const windForce = enemies.getWindForce();
+      if (windForce !== 0) {
+        for (const t of energy.tokens) {
+          t.x = Math.max(60, Math.min(W - 60, t.x + windForce * dt));
+        }
+        for (const r of energy.rays) {
+          r.vx += windForce * 0.4 * dt;
+        }
+      }
+    }
 
     const { framePower, scoreDelta } = Collision.resolve(energy, player, thermopile, enemies);
 
@@ -175,6 +187,9 @@
     beaconPrisms.draw(ctx, state.lastTime / 1000, currentLevel().fogEnabled);
 
     enemies.draw(ctx);
+    if (currentLevel().windEnabled) {
+      enemies.drawWind(ctx);
+    }
     energy.draw(ctx);
     player.draw(ctx);
     character.draw(ctx);

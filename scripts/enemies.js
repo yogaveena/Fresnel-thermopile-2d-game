@@ -4,11 +4,62 @@ class EnemyManager {
     this.canvasHeight = canvasHeight;
     this.clouds = [];
     this.spawnTimer = 0;
+    this.windState = "idle"; // "idle" | "warning" | "active"
+    this.windTimer = 0;
+    this.windDir = 1;
   }
 
   reset() {
     this.clouds = [];
     this.spawnTimer = 0;
+    this.windState = "idle";
+    this.windTimer = 0;
+    this.windDir = 1;
+  }
+
+  updateWind(dt) {
+    this.windTimer += dt;
+    if (this.windState === "idle" && this.windTimer >= 5.5) {
+      this.windState = "warning";
+      this.windTimer = 0;
+      this.windDir = Math.random() < 0.5 ? 1 : -1;
+    } else if (this.windState === "warning" && this.windTimer >= 1.8) {
+      this.windState = "active";
+      this.windTimer = 0;
+    } else if (this.windState === "active" && this.windTimer >= 2.2) {
+      this.windState = "idle";
+      this.windTimer = 0;
+    }
+  }
+
+  getWindForce() {
+    return this.windState === "active" ? this.windDir * 110 : 0;
+  }
+
+  drawWind(ctx) {
+    if (this.windState === "warning") {
+      const pulse = 0.5 + 0.5 * Math.sin(this.windTimer * 12);
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 183, 3, ${0.45 + 0.45 * pulse})`;
+      ctx.font = "bold 14px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      const arrow = this.windDir > 0 ? ">>>" : "<<<";
+      ctx.fillText(`${arrow} WIND GUST INCOMING ${arrow}`, this.canvasWidth * 0.5, 52);
+      ctx.restore();
+    } else if (this.windState === "active") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(144, 224, 239, 0.35)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const y = 80 + i * 52;
+        const x = ((this.windTimer * 420 * this.windDir + i * 130) % this.canvasWidth + this.canvasWidth) % this.canvasWidth;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 48 * this.windDir, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   spawnCloud() {
