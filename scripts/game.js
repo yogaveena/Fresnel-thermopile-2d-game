@@ -71,14 +71,14 @@
 
     player.update(dt, keys);
     character.update(dt, keys, environment);
-    thermopile.update(dt);
+    const gradientPower = thermopile.update(dt, energy);
     energy.update(dt, state.sunAngle, lvl.rayInterval);
     enemies.update(dt, lvl.enemySpawnInterval);
 
     const { framePower, scoreDelta } = Collision.resolve(energy, player, thermopile, enemies);
-    state.score += scoreDelta;
-    state.powerMw = state.powerMw * 0.9 + framePower * 12 * 0.1;
-    state.tempC = 25 + thermopile.heat * 115;
+    state.score += scoreDelta + Math.round(gradientPower * dt * 2);
+    state.powerMw = state.powerMw * 0.9 + (framePower + gradientPower) * 12 * 0.1;
+    state.tempC = thermopile.hotTemp;
 
     if (state.score >= lvl.targetScore && state.levelIndex < window.GameLevels.length - 1) {
       state.levelIndex += 1;
