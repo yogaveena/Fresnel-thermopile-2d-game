@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fresnel Thermopile</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud">
+      <div class="brand">
+        <span class="dot"></span>
+        <h1>Fresnel Thermopile</h1>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="label">POWER</span>
+          <span id="powerValue" class="value">0 mW</span>
+        </div>
+        <div class="stat">
+          <span class="label">SCORE</span>
+          <span id="scoreValue" class="value">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">TEMP</span>
+          <span id="tempValue" class="value">25°C</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="gameCanvas" width="960" height="540"></canvas>
+      <div id="overlay" class="overlay">
+        <div class="panel">
+          <h2>Fresnel Thermopile</h2>
+          <p>Focus incoming solar rays through your Fresnel lens onto the thermopile sensor to generate power.</p>
+          <p class="controls">
+            <strong>Move Lens:</strong> Mouse or A / D / &larr; / &rarr;<br />
+            <strong>Tilt Lens:</strong> W / S / &uarr; / &darr; or Scroll<br />
+            <strong>Pause:</strong> Space
+          </p>
+          <button id="startBtn" type="button">Start Experiment</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
