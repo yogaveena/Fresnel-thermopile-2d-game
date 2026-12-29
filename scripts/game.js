@@ -16,6 +16,9 @@
   const exitBtn = document.getElementById("exitBtn");
   const levelBackBtn = document.getElementById("levelBackBtn");
   const instructionsBackBtn = document.getElementById("instructionsBackBtn");
+  const tutorialBanner = document.getElementById("tutorialBanner");
+  const tutorialText = document.getElementById("tutorialText");
+  const tutorialSkipBtn = document.getElementById("tutorialSkipBtn");
 
   const W = canvas.width;
   const H = canvas.height;
@@ -40,7 +43,35 @@
     sunAngle: 0,
     lastTime: 0,
     levelIndex: 0,
+    tutorialStep: 0,
+    tutorialDone: false,
   };
+
+  const tutorialSteps = [
+    "1/5 Movement: Use A / D or Arrow Keys to move, and W / Up Arrow to jump.",
+    "2/5 Prism Rotation: Click any crystal prism to activate and rotate its light beam.",
+    "3/5 Heat Gradients: Amber zones are hot and cyan zones are cold—use them to power the thermopile.",
+    "4/5 Energy Harvesting: Collect glowing energy tokens and cooling embers before they fade!",
+    "5/5 Door Activation: Walk up to the locked auxiliary door to transfer energy and open it.",
+  ];
+
+  function updateTutorialUI() {
+    if (state.tutorialDone || state.levelIndex !== 0) {
+      tutorialBanner.classList.add("hidden");
+      return;
+    }
+    tutorialBanner.classList.remove("hidden");
+    tutorialText.textContent = tutorialSteps[state.tutorialStep];
+  }
+
+  function advanceTutorial(stepIndex) {
+    if (state.tutorialDone || state.tutorialStep !== stepIndex) return;
+    state.tutorialStep += 1;
+    if (state.tutorialStep >= tutorialSteps.length) {
+      state.tutorialDone = true;
+    }
+    updateTutorialUI();
+  }
 
   function currentLevel() {
     return window.GameLevels[state.levelIndex] || window.GameLevels[0];
@@ -54,6 +85,9 @@
     state.sunAngle = 0;
     state.levelIndex = 0;
     state.paused = false;
+    state.tutorialStep = 0;
+    state.tutorialDone = false;
+    updateTutorialUI();
 
     const lvl = currentLevel();
     environment.resetDoors(lvl.doorCount ?? 2);
@@ -116,6 +150,19 @@
     }
 
     hud.update(state.powerMw, state.score, state.tempC, state.energyCollected);
+
+    // Interactive tutorial progression
+    if (!state.tutorialDone && state.levelIndex === 0) {
+      if (state.tutorialStep === 0 && (Math.abs(character.vx) > 5 || !character.grounded)) {
+        advanceTutorial(0);
+      } else if (state.tutorialStep === 2 && Math.abs(energy.getHeatAt(character.x, character.y)) > 0.15) {
+        advanceTutorial(2);
+      } else if (state.tutorialStep === 3 && state.energyCollected > 0) {
+        advanceTutorial(3);
+      } else if (state.tutorialStep === 4 && environment.getActiveDoors().some((d) => d.unlocked)) {
+        advanceTutorial(4);
+      }
+    }
   }
 
   function draw() {
@@ -291,7 +338,9 @@
     const rect = canvas.getBoundingClientRect();
     const mx = (e.clientX - rect.left) * (W / rect.width);
     const my = (e.clientY - rect.top) * (H / rect.height);
-    beaconPrisms.handleClick(mx, my);
+    if (beaconPrisms.handleClick(mx, my)) {
+      advanceTutorial(1);
+    }
   });
 
   canvas.addEventListener("mousemove", (e) => {
@@ -313,6 +362,11 @@
     },
     { passive: false }
   );
+
+  tutorialSkipBtn.addEventListener("click", () => {
+    state.tutorialDone = true;
+    updateTutorialUI();
+  });
 
   playBtn.addEventListener("click", () => startLevel(0));
   levelSelectBtn.addEventListener("click", () => {
