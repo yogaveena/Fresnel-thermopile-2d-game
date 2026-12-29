@@ -56,6 +56,7 @@
     state.paused = false;
 
     const lvl = currentLevel();
+    environment.resetDoors();
     beaconPrisms.reset();
     player.reset();
     character.reset();
@@ -99,7 +100,10 @@
     }
 
     state.energyCollected += harvested + emberEnergy;
-    state.score += scoreDelta + (harvested + emberEnergy) * 2 + Math.round(gradientPower * dt * 2);
+    const energyUsed = environment.transferEnergyToDoor(character, state.energyCollected);
+    state.energyCollected -= energyUsed;
+    environment.updateDoors(dt);
+    state.score += scoreDelta + (harvested + emberEnergy) * 2 + energyUsed * 5 + Math.round(gradientPower * dt * 2);
     state.powerMw = state.powerMw * 0.9 + (framePower + gradientPower) * 12 * 0.1;
     state.tempC = thermopile.hotTemp;
 

@@ -16,9 +16,43 @@ class LighthouseEnvironment {
     ];
 
     this.doors = [
-      { x: 115, y: 432, w: 36, h: 54, label: "A" },
-      { x: 785, y: 356, w: 36, h: 54, label: "B" },
+      { x: 115, y: 432, w: 36, h: 54, label: "A", requiredEnergy: 20, suppliedEnergy: 0, unlocked: false, openProgress: 0 },
+      { x: 785, y: 356, w: 36, h: 54, label: "B", requiredEnergy: 35, suppliedEnergy: 0, unlocked: false, openProgress: 0 },
     ];
+  }
+
+  resetDoors() {
+    for (const d of this.doors) {
+      d.suppliedEnergy = 0;
+      d.unlocked = false;
+      d.openProgress = 0;
+    }
+  }
+
+  transferEnergyToDoor(character, availableEnergy) {
+    if (availableEnergy <= 0) return 0;
+    for (const d of this.doors) {
+      if (d.unlocked) continue;
+      const dist = Math.hypot(character.x - (d.x + d.w * 0.5), character.y - (d.y + d.h * 0.5));
+      if (dist <= 48) {
+        const needed = d.requiredEnergy - d.suppliedEnergy;
+        const transfer = Math.min(availableEnergy, needed);
+        d.suppliedEnergy += transfer;
+        if (d.suppliedEnergy >= d.requiredEnergy) {
+          d.unlocked = true;
+        }
+        return transfer;
+      }
+    }
+    return 0;
+  }
+
+  updateDoors(dt) {
+    for (const d of this.doors) {
+      if (d.unlocked && d.openProgress < 1) {
+        d.openProgress = Math.min(1, d.openProgress + dt * 1.8);
+      }
+    }
   }
 
   draw(ctx, timeSec) {
@@ -113,21 +147,53 @@ class LighthouseEnvironment {
       ctx.fillRect(l.x, l.y, l.w, 3);
     }
 
-    // 6. Auxiliary doors
+    // 6. Auxiliary doors with energy lock & opening animation
     for (const d of this.doors) {
-      ctx.fillStyle = "#5c3a21";
+      // Dark interior doorway behind door
+      ctx.fillStyle = "#060a14";
       ctx.beginPath();
       ctx.roundRect(d.x, d.y, d.w, d.h, [14, 14, 0, 0]);
       ctx.fill();
-      ctx.strokeStyle = "#ffb703";
-      ctx.lineWidth = 2;
-      ctx.stroke();
+
+      // Sliding/opening door panel
+      const slideOffset = d.openProgress * (d.h - 6);
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(d.x, d.y, d.w, d.h, [14, 14, 0, 0]);
+      ctx.clip();
+
+      ctx.fillStyle = d.unlocked ? "#2a9d8f" : "#5c3a21";
+      ctx.fillRect(d.x, d.y - slideOffset, d.w, d.h);
 
       // Brass handle
       ctx.fillStyle = "#ffd166";
       ctx.beginPath();
-      ctx.arc(d.x + d.w - 8, d.y + d.h * 0.55, 3, 0, Math.PI * 2);
+      ctx.arc(d.x + d.w - 8, d.y + d.h * 0.55 - slideOffset, 3, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+
+      // Door frame
+      ctx.strokeStyle = d.unlocked ? "#80ed99" : "#ffb703";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(d.x, d.y, d.w, d.h, [14, 14, 0, 0]);
+      ctx.stroke();
+
+      // Energy lock progress bar & visual feedback
+      const pct = Math.min(1, d.suppliedEnergy / d.requiredEnergy);
+      ctx.fillStyle = "rgba(11, 16, 32, 0.85)";
+      ctx.fillRect(d.x - 4, d.y - 16, d.w + 8, 8);
+      ctx.fillStyle = d.unlocked ? "#80ed99" : "#ffb703";
+      ctx.fillRect(d.x - 3, d.y - 15, (d.w + 6) * pct, 6);
+
+      ctx.fillStyle = d.unlocked ? "#80ed99" : "#e8eefc";
+      ctx.font = "bold 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        d.unlocked ? "OPEN" : `${d.suppliedEnergy}/${d.requiredEnergy}`,
+        d.x + d.w * 0.5,
+        d.y - 20
+      );
     }
   }
 
