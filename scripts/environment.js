@@ -19,6 +19,33 @@ class LighthouseEnvironment {
       { x: 115, y: 432, w: 36, h: 54, label: "A", requiredEnergy: 20, suppliedEnergy: 0, unlocked: false, openProgress: 0 },
       { x: 785, y: 356, w: 36, h: 54, label: "B", requiredEnergy: 35, suppliedEnergy: 0, unlocked: false, openProgress: 0 },
     ];
+
+    this.fogLayers = [
+      { x: 0, y: 350, w: 420, h: 90, speed: 18, alpha: 0.1 },
+      { x: 380, y: 410, w: 500, h: 110, speed: 26, alpha: 0.12 },
+      { x: 720, y: 280, w: 360, h: 80, speed: 14, alpha: 0.08 },
+    ];
+  }
+
+  drawSeaFog(ctx, timeSec) {
+    for (const f of this.fogLayers) {
+      const offsetX = ((f.x + timeSec * f.speed) % (this.width + f.w)) - f.w;
+      const grad = ctx.createRadialGradient(
+        offsetX + f.w * 0.5,
+        f.y + f.h * 0.5,
+        10,
+        offsetX + f.w * 0.5,
+        f.y + f.h * 0.5,
+        f.w * 0.55
+      );
+      grad.addColorStop(0, `rgba(202, 240, 248, ${f.alpha})`);
+      grad.addColorStop(1, "rgba(202, 240, 248, 0)");
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.ellipse(offsetX + f.w * 0.5, f.y + f.h * 0.5, f.w * 0.55, f.h * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   resetDoors(doorCount = 2) {

@@ -167,6 +167,7 @@
 
   function draw() {
     environment.draw(ctx, state.lastTime / 1000);
+    environment.drawSeaFog(ctx, state.lastTime / 1000);
     energy.drawHeatZones(ctx, character);
     beaconPrisms.draw(ctx, state.lastTime / 1000);
 
