@@ -91,6 +91,7 @@
 
   function draw() {
     environment.draw(ctx, state.lastTime / 1000);
+    energy.drawHeatZones(ctx, character);
     beaconPrisms.draw(ctx, state.lastTime / 1000);
 
     enemies.draw(ctx);

@@ -5,6 +5,56 @@ class EnergySystem {
     this.rays = [];
     this.sparks = [];
     this.rayTimer = 0;
+
+    this.heatZones = [
+      { x: 258, y: 165, radius: 95, strength: 0.95, type: "hot", label: "Beacon Heat" },
+      { x: 515, y: 155, radius: 110, strength: 1.0, type: "hot", label: "Primary Lens Heat" },
+      { x: 110, y: 310, radius: 85, strength: -0.8, type: "cold", label: "Sea Draft" },
+      { x: 830, y: 300, radius: 90, strength: -0.9, type: "cold", label: "Coastal Breeze" },
+    ];
+  }
+
+  getHeatAt(x, y) {
+    let total = 0;
+    for (const z of this.heatZones) {
+      const dist = Math.hypot(x - z.x, y - z.y);
+      if (dist < z.radius) {
+        const falloff = 1 - dist / z.radius;
+        total += z.strength * falloff;
+      }
+    }
+    return Math.max(-1, Math.min(1, total));
+  }
+
+  drawHeatZones(ctx, playerChar) {
+    for (const z of this.heatZones) {
+      const grad = ctx.createRadialGradient(z.x, z.y, 6, z.x, z.y, z.radius);
+      if (z.type === "hot") {
+        grad.addColorStop(0, "rgba(255, 77, 0, 0.38)");
+        grad.addColorStop(0.55, "rgba(255, 183, 3, 0.18)");
+        grad.addColorStop(1, "rgba(255, 183, 3, 0)");
+      } else {
+        grad.addColorStop(0, "rgba(0, 180, 216, 0.34)");
+        grad.addColorStop(0.55, "rgba(144, 224, 239, 0.14)");
+        grad.addColorStop(1, "rgba(144, 224, 239, 0)");
+      }
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(z.x, z.y, z.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Highlight usable heat sources when character is nearby
+      if (z.type === "hot" && playerChar) {
+        const dist = Math.hypot(playerChar.x - z.x, playerChar.y - z.y);
+        if (dist <= z.radius) {
+          ctx.fillStyle = "#ffd166";
+          ctx.font = "bold 11px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`USABLE HEAT: ${z.label}`, z.x, z.y - z.radius + 16);
+        }
+      }
+    }
   }
 
   reset() {
