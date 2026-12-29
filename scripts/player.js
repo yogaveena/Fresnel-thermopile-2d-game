@@ -107,8 +107,7 @@ class Character {
     }
 
     if ((keys.has("ArrowUp") || keys.has("KeyW")) && this.grounded) {
-      this.vy = this.jumpForce;
-      this.grounded = false;
+      this.jump();
     }
 
     this.vy += this.gravity * dt;
@@ -121,27 +120,42 @@ class Character {
 
     const prevBottom = this.y + this.height * 0.5;
     this.y += this.vy * dt;
-    const newBottom = this.y + this.height * 0.5;
 
+    this.resolvePlatformCollisions(environment, prevBottom);
+  }
+
+  jump() {
+    this.vy = this.jumpForce;
     this.grounded = false;
-    const surfaces = [...environment.platforms, ...environment.ledges];
+  }
+
+  land(surfaceY) {
+    this.y = surfaceY - this.height * 0.5;
+    this.vy = 0;
+    this.grounded = true;
+  }
+
+  resolvePlatformCollisions(environment, prevBottom) {
+    const newBottom = this.y + this.height * 0.5;
+    this.grounded = false;
+
     if (this.vy >= 0) {
+      const surfaces = [...environment.platforms, ...environment.ledges];
       for (const s of surfaces) {
-        const withinX = this.x + this.width * 0.35 >= s.x && this.x - this.width * 0.35 <= s.x + s.w;
-        if (withinX && prevBottom <= s.y + 4 && newBottom >= s.y) {
-          this.y = s.y - this.height * 0.5;
-          this.vy = 0;
-          this.grounded = true;
-          break;
+        const withinX =
+          this.x + this.width * 0.35 >= s.x &&
+          this.x - this.width * 0.35 <= s.x + s.w;
+        if (withinX && prevBottom <= s.y + 6 && newBottom >= s.y) {
+          this.land(s.y);
+          return;
         }
       }
     }
 
     // Floor fallback
-    if (this.y + this.height * 0.5 > this.canvasHeight - 36) {
-      this.y = this.canvasHeight - 36 - this.height * 0.5;
-      this.vy = 0;
-      this.grounded = true;
+    const floorY = this.canvasHeight - 36;
+    if (newBottom >= floorY) {
+      this.land(floorY);
     }
   }
 
